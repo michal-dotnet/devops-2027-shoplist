@@ -58,11 +58,10 @@ jobs:
       - name: Build image
         run: docker build -t $IMAGE:$TAG -t $IMAGE:latest app/${{ matrix.service }}
 
-      - name: Push image
+            - name: Push image
         run: |
           docker push $IMAGE:$TAG
           docker push $IMAGE:latest
-            - name: Summary
-        run: |
-          echo "Pushed $IMAGE:$TAG" >> $GITHUB_STEP_SUMMARY
-          echo "Pushed $IMAGE:latest" >> $GITHUB_STEP_SUMMARY
+
+      - name: Summary
+        run: echo "Pushed $IMAGE:$TAG" >> $GITHUB_STEP_SUMMARY
