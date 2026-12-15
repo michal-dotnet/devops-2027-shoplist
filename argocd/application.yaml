@@ -12,6 +12,9 @@ spec:
     path: helm/shoplist
     helm:
       valueFiles: [values-registry.yaml]
+      parameters:
+        - name: postgres.password
+          value: shoppass
   destination:
     server: https://kubernetes.default.svc
     namespace: shop
