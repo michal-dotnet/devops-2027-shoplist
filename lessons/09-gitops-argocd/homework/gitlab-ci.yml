@@ -1,0 +1,38 @@
+# .gitlab-ci.yml - the ShopList pipeline from lesson 8, in GitLab CI (on paper, not run)
+# GitHub Actions -> GitLab CI:
+#   jobs + needs        -> stages
+#   runs-on + setup-*   -> image
+#   strategy: matrix    -> parallel: matrix
+#   ghcr.io / GITHUB_TOKEN -> $CI_REGISTRY / $CI_REGISTRY_PASSWORD
+#   ${GITHUB_SHA::7}    -> $CI_COMMIT_SHORT_SHA
+
+stages: [test, build]
+
+test:
+  stage: test
+  image: python:3.11            # Python is already inside, no setup-python
+  script:
+    # 1. syntax check for every backend Python file
+    - |
+      for f in $(find app/backend -name "*.py"); do
+        echo "Checking $f"
+        python -m py_compile "$f"
+      done
+    # 2. install what the unit tests need (Flask, psycopg2, pytest)
+    - pip install -r app/backend/requirements.txt pytest
+    # 3. run the backend unit tests
+    - cd app/backend && python -m pytest -v
+
+build:
+  stage: build                  # starts only if every job in "test" passed
+  image: docker:27
+  services: [docker:27-dind]    # Docker inside Docker, to build images in a container
+  parallel:
+    matrix:
+      - SERVICE: [backend, stats, frontend]   # 3 jobs in parallel, one per service
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u "$CI_REGISTRY_USER" --password-stdin
+    - IMAGE="$CI_REGISTRY_IMAGE/shoplist-$SERVICE"
+    - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:latest" "app/$SERVICE"
+    - docker push "$IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$IMAGE:latest"
